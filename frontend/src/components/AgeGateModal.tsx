@@ -14,33 +14,36 @@ export function AgeGateModal({ open, onCancel, onConfirm }: AgeGateModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl">
-        <div className="space-y-1.5">
-          <span className="inline-block rounded-full border border-amber-800 bg-amber-950/70 px-2.5 py-0.5 text-xs font-medium text-amber-300">
-            18+ Content Notice
+      <div className="w-full max-w-md space-y-5 rounded-2xl border border-zinc-800 bg-[#0d0d11] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+        <div className="space-y-2">
+          <span className="font-saint-condensed inline-flex items-center gap-1.5 rounded border border-amber-700/60 bg-amber-950/60 px-2.5 py-0.5 text-xs tracking-wider text-amber-300 uppercase">
+            18+ Content Gate
           </span>
-          <h3 id="age-gate-title" className="text-lg font-semibold text-zinc-100">
-            Confirm Age &amp; Permission
+          <h3
+            id="age-gate-title"
+            className="font-saint-expanded text-lg tracking-wide text-white uppercase"
+          >
+            Confirm Age &amp; Access
           </h3>
         </div>
         <p className="text-sm leading-relaxed text-zinc-400">
-          This media is marked age-restricted or comes from an external 18+ site. Please confirm that
-          you are at least 18 years old and permitted to access and save this content locally.
+          This media is marked age-restricted or originates from an external 18+ source. Confirm
+          that you are at least 18 years old and authorized to access and save this file locally.
         </p>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2.5 border-t border-zinc-800/80 pt-4">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
+            className="font-saint cursor-pointer rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm tracking-wide text-zinc-200 transition hover:bg-zinc-800"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-zinc-200"
+            className="font-saint cursor-pointer rounded-xl bg-white px-5 py-2 text-sm tracking-wide text-black transition hover:bg-zinc-200"
           >
             I am 18+
           </button>

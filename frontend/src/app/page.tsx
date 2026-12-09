@@ -199,64 +199,98 @@ export default function DownloaderPage() {
   const isBusy = job !== null && job.stage !== "ready" && job.stage !== "error";
 
   return (
-    <main className="flex min-h-screen flex-col items-center bg-black px-4 py-12 text-zinc-100">
+    <main className="studio-grid flex min-h-screen flex-col items-center px-4 py-8 text-zinc-100 sm:py-14">
       <div className="w-full max-w-2xl space-y-6">
-        <header className="space-y-3 text-center">
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full border border-red-800/70 bg-red-950/60 px-2.5 py-0.5 text-red-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#0d0d11]/90 px-3.5 py-2 backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                backendOffline
+                  ? "bg-red-500"
+                  : health
+                    ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                    : "bg-zinc-500"
+              }`}
+            />
+            <span className="font-saint-condensed text-xs tracking-wider text-zinc-300 uppercase">
+              {backendOffline ? "API Offline" : health ? "Engine Ready" : "Connecting..."}
+            </span>
+          </div>
+
+          {health?.runtime && (
+            <div className="font-saint-condensed flex flex-wrap items-center gap-3 text-xs tracking-wider text-zinc-400 uppercase">
+              <span>yt-dlp {health.runtime.yt_dlp_version}</span>
+              <span>JS: {health.runtime.js_runtime || "none"}</span>
+              <span>FFmpeg: {health.runtime.ffmpeg_available ? "OK" : "Missing"}</span>
+              <span>YT Auth: {health.runtime.yt_cookies_configured ? "Ready" : "Off"}</span>
+            </div>
+          )}
+        </div>
+
+        <header className="space-y-4 pt-2 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="font-saint-condensed rounded border border-red-700/70 bg-red-950/60 px-3 py-0.5 text-xs tracking-wider text-red-200 uppercase">
               YouTube Priority + Age-Restricted
             </span>
-            <span className="rounded-full border border-fuchsia-800/70 bg-fuchsia-950/60 px-2.5 py-0.5 text-fuchsia-200">
+            <span className="font-saint-condensed rounded border border-fuchsia-700/70 bg-fuchsia-950/60 px-3 py-0.5 text-xs tracking-wider text-fuchsia-200 uppercase">
               Instagram Reels
             </span>
-            <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-zinc-300">
+            <span className="font-saint-condensed rounded border border-zinc-700/80 bg-zinc-900/90 px-3 py-0.5 text-xs tracking-wider text-zinc-300 uppercase">
               18+ Non-DRM Sites
             </span>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Media Downloader</h1>
-          <p className="text-sm text-zinc-400">
-            Save Video (MP4) or Audio (MP3 / M4A) directly to your local device.
+          <h1 className="font-saint-expanded text-3xl tracking-wider text-white uppercase sm:text-5xl">
+            Media Downloader
+          </h1>
+          <p className="font-saint mx-auto max-w-lg text-sm tracking-wide text-zinc-400">
+            Save Video (MP4 up to 4K) or Audio (MP3 / M4A) directly to your local device.
           </p>
         </header>
 
-        <form onSubmit={handleFetchInfo} className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex flex-1">
-            <input
-              type="url"
-              required
-              placeholder="Paste YouTube, Instagram, or supported video URL..."
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-3 pr-16 pl-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none"
-            />
+        <form
+          onSubmit={handleFetchInfo}
+          className="rounded-2xl border border-zinc-800/90 bg-[#0d0d11]/95 p-2 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex flex-1">
+              <input
+                type="url"
+                required
+                placeholder="Paste YouTube, Instagram, or supported video URL..."
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                className="w-full rounded-xl border border-zinc-800 bg-[#070709] py-3.5 pr-20 pl-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-red-500/70 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handlePaste}
+                className="font-saint-condensed absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-lg border border-zinc-700/80 bg-zinc-800/90 px-2.5 py-1 text-xs tracking-wider text-zinc-200 uppercase transition hover:bg-zinc-700"
+              >
+                Paste
+              </button>
+            </div>
             <button
-              type="button"
-              onClick={handlePaste}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-700"
+              type="submit"
+              disabled={loadingInfo || isBusy}
+              className="font-saint-expanded cursor-pointer rounded-xl bg-white px-7 py-3.5 text-sm tracking-wider text-black uppercase transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Paste
+              {loadingInfo ? "Fetching..." : "Fetch"}
             </button>
           </div>
-          <button
-            type="submit"
-            disabled={loadingInfo || isBusy}
-            className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200 disabled:opacity-50"
-          >
-            {loadingInfo ? "Fetching..." : "Fetch"}
-          </button>
         </form>
 
         {backendOffline && (
           <div className="flex flex-col gap-2 rounded-xl border border-amber-800/80 bg-amber-950/50 px-4 py-3 text-xs text-amber-200 sm:flex-row sm:items-center sm:justify-between">
             <span>
               Backend API is not reachable at <code className="font-mono">{API_BASE}</code>. Start
-              the FastAPI backend (port 8000) or run <code className="font-mono">.\start-dev.ps1</code>.
+              the FastAPI backend (port 8000) or run{" "}
+              <code className="font-mono">.\start-dev.ps1</code>.
             </span>
             <button
               type="button"
               onClick={() => void checkBackendHealth()}
-              className="shrink-0 rounded-lg bg-amber-200 px-3 py-1 font-semibold text-black hover:bg-amber-100"
+              className="font-saint shrink-0 cursor-pointer rounded-lg bg-amber-200 px-3 py-1.5 text-xs text-black transition hover:bg-amber-100"
             >
               Retry
             </button>
@@ -271,7 +305,7 @@ export default function DownloaderPage() {
         )}
 
         {error && (
-          <div className="rounded-xl border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">
+          <div className="rounded-xl border border-red-800/80 bg-red-950/50 p-4 text-sm text-red-200">
             {error}
           </div>
         )}
@@ -292,18 +326,11 @@ export default function DownloaderPage() {
           />
         )}
 
-        <footer className="space-y-1 pt-2 text-center text-xs text-zinc-500">
+        <footer className="space-y-1.5 pt-2 text-center text-xs text-zinc-500">
           <p>
             Only download content you own or have permission to save. Widevine/FairPlay/PlayReady
             DRM-protected streams are unsupported.
           </p>
-          {health?.runtime && (
-            <p className="text-[11px] text-zinc-600">
-              Engine yt-dlp {health.runtime.yt_dlp_version} • JS runtime:{" "}
-              {health.runtime.js_runtime || "none"} • YT cookies:{" "}
-              {health.runtime.yt_cookies_configured ? "configured" : "not configured"}
-            </p>
-          )}
         </footer>
       </div>
 
