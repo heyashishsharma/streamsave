@@ -203,6 +203,10 @@ def test_build_base_opts_resilience_and_ipv4(monkeypatch):
     assert opts["http_chunk_size"] == 10 * 1024 * 1024
     assert opts["source_address"] == "0.0.0.0"
 
+    generic_opts = extractor._build_base_opts("generic", use_cookies=False)
+    assert "http_chunk_size" not in generic_opts
+    assert "source_address" not in generic_opts
+
     monkeypatch.setenv("YTDLP_FORCE_IPV4", "false")
     opts_v6 = extractor._build_base_opts("youtube", use_cookies=False)
     assert "source_address" not in opts_v6
@@ -253,5 +257,13 @@ def test_drm_and_timeout_error_mapping():
     )
     assert timeout_err.status_code == 504
     assert "timed out" in str(timeout_err).lower()
+
+    no_fmt_err = extractor.format_extraction_error(
+        RuntimeError("ERROR: [XHamster] abc: No video formats found!; please report this issue"),
+        "generic",
+    )
+    assert no_fmt_err.status_code == 422
+    assert "yt-dlp extractor update" in str(no_fmt_err)
+    assert "DRM" not in str(no_fmt_err)
 
 

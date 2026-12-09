@@ -175,7 +175,6 @@ def _build_base_opts(platform: str, use_cookies: bool = False) -> dict:
         "extractor_retries": 5,
         "file_access_retries": 5,
         "continuedl": True,
-        "http_chunk_size": 10 * 1024 * 1024,
         "retry_sleep_functions": {
             "http": lambda n: min(2 * n, 15),
             "fragment": lambda n: min(2 * n, 15),
@@ -184,9 +183,6 @@ def _build_base_opts(platform: str, use_cookies: bool = False) -> dict:
         "match_filter": _match_filter,
         "remote_components": ["ejs:github"],
     }
-
-    if os.getenv("YTDLP_FORCE_IPV4", "true").strip().lower() in ("1", "true", "yes"):
-        opts["source_address"] = "0.0.0.0"
 
     js_runtimes = _detect_js_runtimes()
     if js_runtimes:
@@ -197,6 +193,9 @@ def _build_base_opts(platform: str, use_cookies: bool = False) -> dict:
         opts["ffmpeg_location"] = ffmpeg_loc
 
     if platform == "youtube":
+        opts["http_chunk_size"] = 10 * 1024 * 1024
+        if os.getenv("YTDLP_FORCE_IPV4", "true").strip().lower() in ("1", "true", "yes"):
+            opts["source_address"] = "0.0.0.0"
         pot_url = os.getenv("POT_PROVIDER_URL", "").strip()
         if pot_url:
             opts["extractor_args"] = {
@@ -293,9 +292,15 @@ def format_extraction_error(err: Exception, platform: str) -> MediaExtractionErr
             status_code=504,
         )
 
-    if any(k in msg for k in ("unsupported url", "no video formats found", "unable to extract")):
+    if "unsupported url" in msg:
         return MediaExtractionError(
-            "No downloadable non-DRM video or audio stream was found at this URL.",
+            "This URL is not supported or does not contain a direct media page.",
+            status_code=422,
+        )
+
+    if any(k in msg for k in ("no video formats found", "unable to extract")):
+        return MediaExtractionError(
+            "Could not extract playable formats from this page (the site may have changed its stream layout and requires a yt-dlp extractor update).",
             status_code=422,
         )
 
