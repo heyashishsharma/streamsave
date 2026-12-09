@@ -175,6 +175,7 @@ def _build_base_opts(platform: str, use_cookies: bool = False) -> dict:
         "extractor_retries": 5,
         "file_access_retries": 5,
         "continuedl": True,
+        "http_chunk_size": 10 * 1024 * 1024,
         "retry_sleep_functions": {
             "http": lambda n: min(2 * n, 15),
             "fragment": lambda n: min(2 * n, 15),
@@ -193,7 +194,6 @@ def _build_base_opts(platform: str, use_cookies: bool = False) -> dict:
         opts["ffmpeg_location"] = ffmpeg_loc
 
     if platform == "youtube":
-        opts["http_chunk_size"] = 10 * 1024 * 1024
         if os.getenv("YTDLP_FORCE_IPV4", "true").strip().lower() in ("1", "true", "yes"):
             opts["source_address"] = "0.0.0.0"
         pot_url = os.getenv("POT_PROVIDER_URL", "").strip()

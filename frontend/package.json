@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/run-with-backend.mjs dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/run-with-backend.mjs start",
     "lint": "eslint"
   },
   "dependencies": {

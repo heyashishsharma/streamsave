@@ -204,8 +204,12 @@ def test_build_base_opts_resilience_and_ipv4(monkeypatch):
     assert opts["source_address"] == "0.0.0.0"
 
     generic_opts = extractor._build_base_opts("generic", use_cookies=False)
-    assert "http_chunk_size" not in generic_opts
+    assert generic_opts["http_chunk_size"] == 10 * 1024 * 1024
     assert "source_address" not in generic_opts
+
+    ig_opts = extractor._build_base_opts("instagram", use_cookies=False)
+    assert ig_opts["http_chunk_size"] == 10 * 1024 * 1024
+    assert "source_address" not in ig_opts
 
     monkeypatch.setenv("YTDLP_FORCE_IPV4", "false")
     opts_v6 = extractor._build_base_opts("youtube", use_cookies=False)

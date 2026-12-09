@@ -45,24 +45,32 @@ export default function DownloaderPage() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/health`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Unhealthy"))))
-      .then((data: RuntimeHealth) => {
-        if (active) {
-          setHealth(data);
-          setBackendOffline(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setHealth(null);
-          setBackendOffline(true);
-        }
-      });
+
+    const poll = () => {
+      fetch(`${API_BASE}/health`)
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Unhealthy"))))
+        .then((data: RuntimeHealth) => {
+          if (active) {
+            setHealth(data);
+            setBackendOffline(false);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setHealth(null);
+            setBackendOffline(true);
+          }
+        });
+    };
+
+    poll();
+    const intervalMs = backendOffline ? 2000 : 10000;
+    const timer = setInterval(poll, intervalMs);
     return () => {
       active = false;
+      clearInterval(timer);
     };
-  }, []);
+  }, [backendOffline]);
 
   useEffect(() => {
     if (!job || job.stage === "ready" || job.stage === "error") return;
