@@ -208,3 +208,50 @@ def test_build_base_opts_resilience_and_ipv4(monkeypatch):
     assert "source_address" not in opts_v6
 
 
+def test_cloudflare_403_returns_friendly_403_without_cli_flags(monkeypatch):
+    monkeypatch.setattr(extractor, "validate_public_url", lambda u: u)
+
+    class FakeCloudflareYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=False):
+            raise extractor.yt_dlp.utils.DownloadError(
+                'ERROR: [generic] Got HTTP Error 403 caused by Cloudflare anti-bot challenge; '
+                'see https://github.com/yt-dlp/yt-dlp#impersonation for how to install the required '
+                'impersonation dependency, and try again with --extractor-args "generic:impersonate"'
+            )
+
+    monkeypatch.setattr(extractor.yt_dlp, "YoutubeDL", FakeCloudflareYDL)
+
+    with TestClient(main.app) as client:
+        resp = client.post("/api/info", json={"url": "https://blocked-site.example/video/1"})
+
+    assert resp.status_code == 403
+    detail = resp.json()["detail"]
+    assert "Cloudflare or anti-bot" in detail
+    assert "--extractor-args" not in detail
+    assert "impersonate" not in detail
+
+
+def test_drm_and_timeout_error_mapping():
+    drm_err = extractor.format_extraction_error(
+        RuntimeError("ERROR: This video is known to use DRM protection"), "generic"
+    )
+    assert drm_err.status_code == 403
+    assert "DRM-protected" in str(drm_err)
+
+    timeout_err = extractor.format_extraction_error(
+        RuntimeError("ERROR: [download] Got error: HTTPSConnectionPool: Read timed out."),
+        "youtube",
+    )
+    assert timeout_err.status_code == 504
+    assert "timed out" in str(timeout_err).lower()
+
+

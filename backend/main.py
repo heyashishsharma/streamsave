@@ -24,7 +24,13 @@ from slowapi.util import get_remote_address
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from extractor import DOWNLOAD_DIR, download_media, fetch_media_info, get_runtime_status  # noqa: E402
+from extractor import (  # noqa: E402
+    DOWNLOAD_DIR,
+    MediaExtractionError,
+    download_media,
+    fetch_media_info,
+    get_runtime_status,
+)
 from security import parse_quality, validate_public_url  # noqa: E402
 
 JOB_TTL_SECONDS = 1800
@@ -132,6 +138,8 @@ def get_info(request: Request, payload: InfoRequest):
         return fetch_media_info(payload.url)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except MediaExtractionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Extraction failed: {exc}")
 

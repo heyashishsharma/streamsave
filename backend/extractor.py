@@ -22,6 +22,15 @@ BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_DIR = Path(tempfile.gettempdir()) / "media_downloads"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+
+class MediaExtractionError(Exception):
+    """User-facing extraction or download failure with HTTP status code."""
+
+    def __init__(self, message: str, status_code: int = 422) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
 AUTH_ERROR_KEYWORDS = (
     "age-restricted",
     "confirm your age",
@@ -221,25 +230,105 @@ def _unwrap_info(info: dict) -> dict:
     return info
 
 
+def format_extraction_error(err: Exception, platform: str) -> MediaExtractionError:
+    """Translate raw yt-dlp / network errors into clean, user-friendly messages."""
+    raw = str(err)
+    msg = raw.lower()
+
+    if any(
+        k in msg
+        for k in (
+            "cloudflare",
+            "anti-bot",
+            "impersonate",
+            "verify you are human",
+            "turnstile",
+            "captcha",
+        )
+    ):
+        return MediaExtractionError(
+            "This site is protected by Cloudflare or anti-bot verification and cannot be fetched automatically.",
+            status_code=403,
+        )
+
+    if any(k in msg for k in ("drm", "widevine", "fairplay", "playready")):
+        return MediaExtractionError(
+            "This media is DRM-protected (Widevine, FairPlay, or PlayReady) and cannot be downloaded.",
+            status_code=403,
+        )
+
+    if platform == "youtube" and any(k in msg for k in AUTH_ERROR_KEYWORDS):
+        return MediaExtractionError(
+            "YouTube requires a valid age-verified session for this video. Refresh secrets/youtube_cookies.txt and verify the PO Token server is running.",
+            status_code=403,
+        )
+
+    if platform == "instagram" and any(k in msg for k in AUTH_ERROR_KEYWORDS):
+        return MediaExtractionError(
+            "Instagram requires login or temporarily rate-limited this request. Refresh secrets/ig_cookies.txt or try again shortly.",
+            status_code=403,
+        )
+
+    if any(k in msg for k in ("http error 403", "403: forbidden", "access denied")):
+        return MediaExtractionError(
+            "Access was denied by the source website (HTTP 403). It may require a paid account or block automated downloads.",
+            status_code=403,
+        )
+
+    if any(k in msg for k in ("subscribers-only", "members-only", "private video")):
+        return MediaExtractionError(
+            "This video is private or restricted to paid members and cannot be downloaded.",
+            status_code=403,
+        )
+
+    if any(k in msg for k in ("video is unavailable", "video unavailable", "http error 404", "not found")):
+        return MediaExtractionError(
+            "This media is unavailable, private, or has been removed.",
+            status_code=404,
+        )
+
+    if any(k in msg for k in ("read timed out", "timed out", "connection reset", "incomplete read")):
+        return MediaExtractionError(
+            "The source CDN timed out while streaming. Please try the download again.",
+            status_code=504,
+        )
+
+    if any(k in msg for k in ("unsupported url", "no video formats found", "unable to extract")):
+        return MediaExtractionError(
+            "No downloadable non-DRM video or audio stream was found at this URL.",
+            status_code=422,
+        )
+
+    cleaned = raw.split("; see https://")[0].strip()
+    if cleaned.startswith("ERROR:"):
+        cleaned = cleaned[len("ERROR:") :].strip()
+    return MediaExtractionError(cleaned or "Could not extract media from this URL.", status_code=422)
+
+
 def _run_with_cookie_fallback(platform: str, runner: Callable[[bool], object]):
     """Try anonymous extraction first to preserve cookie health, then retry with cookies."""
     try:
         return runner(False)
     except yt_dlp.utils.DownloadError as err:
         if not _needs_cookie_retry(err, platform):
-            raise
+            raise format_extraction_error(err, platform) from err
         cookie_path = _cookie_file_for_platform(platform)
         if not cookie_path:
             if platform == "youtube":
-                raise ValueError(
+                raise MediaExtractionError(
                     "This YouTube video is age-restricted or gated by sign-in/bot verification. "
-                    "Add an age-verified secrets/youtube_cookies.txt file to unlock it."
+                    "Add an age-verified secrets/youtube_cookies.txt file to unlock it.",
+                    status_code=403,
                 ) from err
-            raise ValueError(
+            raise MediaExtractionError(
                 "This Instagram media requires login or hit a rate limit. "
-                "Add secrets/ig_cookies.txt to enable authenticated extraction."
+                "Add secrets/ig_cookies.txt to enable authenticated extraction.",
+                status_code=403,
             ) from err
-        return runner(True)
+        try:
+            return runner(True)
+        except yt_dlp.utils.DownloadError as retry_err:
+            raise format_extraction_error(retry_err, platform) from retry_err
 
 
 def fetch_media_info(raw_url: str) -> dict:
