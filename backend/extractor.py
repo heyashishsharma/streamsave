@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
-import yt_dlp
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
-from security import (
+import yt_dlp  # noqa: E402
+
+from security import (  # noqa: E402
     detect_platform,
     normalize_priority_url,
     parse_quality,
     validate_public_url,
 )
 
-BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_DIR = Path(tempfile.gettempdir()) / "media_downloads"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 

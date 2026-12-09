@@ -271,3 +271,36 @@ def test_drm_and_timeout_error_mapping():
     assert "DRM" not in str(no_fmt_err)
 
 
+def test_xhamster_plugin_loaded_and_decipher_roundtrip():
+    with extractor.yt_dlp.YoutubeDL({"quiet": True}) as ydl:
+        ie = ydl.get_info_extractor("XHamster")
+    assert ie.__class__.__module__.startswith("yt_dlp_plugins.extractor")
+
+    # Encode a sample https URL using PR #18213's algo 0 & custom base64 table to test _decipher_v2_token
+    from yt_dlp_plugins.extractor import xhamster_patch as xp
+
+    table = ie._TABLE
+    key = ie._KEY
+    # Pick seed whose ORDER[(imul(seed, 0xe8980ba3) >> 16) % 6] == 0
+    seed = next(
+        s for s in range(1, 500)
+        if ie._ORDER[(xp._math_imul(s, 0xE8980BA3) >> 16) % 6] == 0
+    )
+    gen = xp._V2ByteGenerator(0, seed + key)
+    plain = b"https://cdn.example.com/video.m3u8\x00"
+    enc = bytes(b ^ next(gen) for b in plain) + (seed ^ key).to_bytes(4, "little")
+
+    def encode_custom_b64(raw: bytes) -> str:
+        out = []
+        for i in range(0, len(raw), 3):
+            chunk = raw[i : i + 3]
+            val = int.from_bytes(chunk.ljust(3, b"\x00"), "big")
+            chars = [table[(val >> shift) & 63] for shift in (18, 12, 6, 0)]
+            out.append("".join(chars[: len(chunk) + 1]))
+        return "".join(out)
+
+    token = encode_custom_b64(enc)
+    assert ie._decipher_format_url(token, "hls-h264") == "https://cdn.example.com/video.m3u8"
+
+
+
