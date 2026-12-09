@@ -1,0 +1,21 @@
+services:
+  pot-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      - pot-provider
+    environment:
+      - YT_COOKIES_PATH=/app/secrets/youtube_cookies.txt
+      - IG_COOKIES_PATH=/app/secrets/ig_cookies.txt
+      - POT_PROVIDER_URL=http://pot-provider:4416
+      - ALLOWED_ORIGINS=http://localhost:3000,https://your-frontend-domain.com
+      - MAX_DURATION_SECONDS=7200
+      - MAX_FILESIZE_BYTES=2147483648
+    volumes:
+      - ./backend/secrets:/app/secrets:ro
+    ports:
+      - "127.0.0.1:8000:8000"
