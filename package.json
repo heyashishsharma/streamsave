@@ -1,0 +1,10 @@
+{
+  "name": "utube-media-downloader",
+  "private": true,
+  "scripts": {
+    "dev": "node frontend/scripts/run-with-backend.mjs dev",
+    "build": "npm --prefix frontend run build",
+    "start": "node frontend/scripts/run-with-backend.mjs start",
+    "lint": "npm --prefix frontend run lint"
+  }
+}
