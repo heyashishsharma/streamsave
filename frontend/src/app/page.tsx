@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { AgeGateModal } from "@/components/AgeGateModal";
+import { EngineStatusBadge } from "@/components/EngineStatusBadge";
 import { MediaCard } from "@/components/MediaCard";
 import { ModeNav } from "@/components/ModeNav";
 import type { JobState, MediaInfo, RuntimeHealth } from "@/types/media";
@@ -208,60 +209,36 @@ export default function DownloaderPage() {
   const isBusy = job !== null && job.stage !== "ready" && job.stage !== "error";
 
   return (
-    <main className="studio-grid flex min-h-screen flex-col items-center px-4 py-8 text-zinc-100 sm:py-14">
+    <main className="flex flex-1 flex-col items-center px-4 py-4 text-zinc-900 sm:py-8 dark:text-zinc-100">
       <div className="w-full max-w-2xl space-y-6">
+        <EngineStatusBadge offline={backendOffline} ready={Boolean(health)} />
+
         <ModeNav active="media" />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#0d0d11]/90 px-3.5 py-2 backdrop-blur-sm">
-          <div className="flex items-center gap-2">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                backendOffline
-                  ? "bg-red-500"
-                  : health
-                    ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
-                    : "bg-zinc-500"
-              }`}
-            />
-            <span className="font-saint-condensed text-xs tracking-wider text-zinc-300 uppercase">
-              {backendOffline ? "API Offline" : health ? "Engine Ready" : "Connecting..."}
-            </span>
-          </div>
-
-          {health?.runtime && (
-            <div className="font-saint-condensed flex flex-wrap items-center gap-3 text-xs tracking-wider text-zinc-400 uppercase">
-              <span>yt-dlp {health.runtime.yt_dlp_version}</span>
-              <span>JS: {health.runtime.js_runtime || "none"}</span>
-              <span>FFmpeg: {health.runtime.ffmpeg_available ? "OK" : "Missing"}</span>
-              <span>YT Auth: {health.runtime.yt_cookies_configured ? "Ready" : "Off"}</span>
-            </div>
-          )}
-        </div>
 
         <header className="space-y-4 pt-2 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="font-saint-condensed rounded border border-red-700/70 bg-red-950/60 px-3 py-0.5 text-xs tracking-wider text-red-200 uppercase">
+            <span className="font-saint-condensed rounded border border-red-300 bg-red-50 px-3 py-0.5 text-xs tracking-wider text-red-700 uppercase dark:border-red-700/70 dark:bg-red-950/60 dark:text-red-200">
               YouTube Priority + Age-Restricted
             </span>
-            <span className="font-saint-condensed rounded border border-fuchsia-700/70 bg-fuchsia-950/60 px-3 py-0.5 text-xs tracking-wider text-fuchsia-200 uppercase">
+            <span className="font-saint-condensed rounded border border-fuchsia-300 bg-fuchsia-50 px-3 py-0.5 text-xs tracking-wider text-fuchsia-700 uppercase dark:border-fuchsia-700/70 dark:bg-fuchsia-950/60 dark:text-fuchsia-200">
               Instagram Reels
             </span>
-            <span className="font-saint-condensed rounded border border-zinc-700/80 bg-zinc-900/90 px-3 py-0.5 text-xs tracking-wider text-zinc-300 uppercase">
+            <span className="font-saint-condensed rounded border border-zinc-300 bg-zinc-100 px-3 py-0.5 text-xs tracking-wider text-zinc-700 uppercase dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:text-zinc-300">
               18+ Non-DRM Sites
             </span>
           </div>
 
-          <h1 className="font-saint-expanded text-3xl tracking-wider text-white uppercase sm:text-5xl">
+          <h1 className="font-saint-expanded text-3xl tracking-wider text-zinc-900 uppercase sm:text-5xl dark:text-white">
             Media Downloader
           </h1>
-          <p className="font-saint mx-auto max-w-lg text-sm tracking-wide text-zinc-400">
+          <p className="font-saint mx-auto max-w-lg text-sm tracking-wide text-zinc-600 dark:text-zinc-400">
             Save Video (MP4 up to 4K) or Audio (MP3 / M4A) directly to your local device.
           </p>
         </header>
 
         <form
           onSubmit={handleFetchInfo}
-          className="rounded-2xl border border-zinc-800/90 bg-[#0d0d11]/95 p-2 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md"
+          className="rounded-lg border border-zinc-200 bg-white/95 p-2 shadow-lg backdrop-blur-md dark:border-zinc-800/90 dark:bg-[#0d0d11]/95 dark:shadow-[0_18px_50px_rgba(0,0,0,0.65)]"
         >
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex flex-1">
@@ -271,12 +248,12 @@ export default function DownloaderPage() {
                 placeholder="Paste YouTube, Instagram, or supported video URL..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-[#070709] py-3.5 pr-20 pl-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-red-500/70 focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-zinc-50 py-3 pr-20 pl-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-red-500/70 focus:outline-none dark:border-zinc-800 dark:bg-[#070709] dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
               <button
                 type="button"
                 onClick={handlePaste}
-                className="font-saint-condensed absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-lg border border-zinc-700/80 bg-zinc-800/90 px-2.5 py-1 text-xs tracking-wider text-zinc-200 uppercase transition hover:bg-zinc-700"
+                className="font-saint-condensed absolute top-1/2 right-2 -translate-y-1/2 inline-flex cursor-pointer items-center justify-center rounded border border-zinc-300 bg-zinc-200/80 px-2.5 py-1.5 pt-[7px] text-xs leading-none tracking-wider text-zinc-700 uppercase transition hover:bg-zinc-300 dark:border-zinc-700/80 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 Paste
               </button>
@@ -284,7 +261,7 @@ export default function DownloaderPage() {
             <button
               type="submit"
               disabled={loadingInfo || isBusy}
-              className="font-saint-expanded cursor-pointer rounded-xl bg-white px-7 py-3.5 text-sm tracking-wider text-black uppercase transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="font-saint-expanded inline-flex cursor-pointer items-center justify-center rounded-md bg-zinc-900 px-7 py-3.5 pt-[15px] pb-[13px] pl-[calc(1.75rem+0.05em)] text-sm leading-none tracking-wider text-white uppercase transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
             >
               {loadingInfo ? "Fetching..." : "Fetch"}
             </button>
@@ -292,7 +269,7 @@ export default function DownloaderPage() {
         </form>
 
         {backendOffline && (
-          <div className="flex flex-col gap-2 rounded-xl border border-amber-800/80 bg-amber-950/50 px-4 py-3 text-xs text-amber-200 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200">
             <span>
               Backend API is not reachable at <code className="font-mono">{API_BASE}</code>. Start
               the FastAPI backend (port 8000) or run{" "}
@@ -301,7 +278,7 @@ export default function DownloaderPage() {
             <button
               type="button"
               onClick={() => void checkBackendHealth()}
-              className="font-saint shrink-0 cursor-pointer rounded-lg bg-amber-200 px-3 py-1.5 text-xs text-black transition hover:bg-amber-100"
+              className="font-saint inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md bg-amber-900 px-3 py-1.5 pt-[7px] text-xs leading-none text-white transition hover:bg-amber-800 dark:bg-amber-200 dark:text-black dark:hover:bg-amber-100"
             >
               Retry
             </button>
@@ -309,14 +286,14 @@ export default function DownloaderPage() {
         )}
 
         {health?.runtime && !health.runtime.ffmpeg_available && (
-          <div className="rounded-xl border border-amber-900/70 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200">
             Backend notice: FFmpeg was not detected on PATH. Install FFmpeg to enable 1080p/4K MP4
             merging and MP3 audio extraction.
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl border border-red-800/80 bg-red-950/50 p-4 text-sm text-red-200">
+          <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800/80 dark:bg-red-950/50 dark:text-red-200">
             {error}
           </div>
         )}

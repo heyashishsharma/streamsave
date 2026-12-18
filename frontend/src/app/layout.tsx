@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -40,13 +41,22 @@ export const metadata: Metadata = {
     "YouTube-priority media downloader supporting 1080p/4K MP4, MP3/M4A audio, age-restricted YouTube videos, Instagram, and non-DRM external platforms.",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('utube_theme');if(t==='light'){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${saintRegular.variable} ${saintCondensed.variable} ${saintExpanded.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#070709] text-zinc-100 selection:bg-red-500/30 selection:text-white">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="studio-grid min-h-full flex flex-col bg-[#f6f6f8] text-zinc-900 selection:bg-red-500/25 selection:text-zinc-950 dark:bg-[#070709] dark:text-zinc-100 dark:selection:bg-red-500/30 dark:selection:text-white">
+        <div className="flex w-full justify-end px-4 pt-4 sm:px-6">
+          <ThemeToggle />
+        </div>
         {children}
       </body>
     </html>

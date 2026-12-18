@@ -10,24 +10,24 @@ export function ModeNav({ active }: ModeNavProps) {
   return (
     <nav
       aria-label="Downloader Mode"
-      className="grid grid-cols-2 gap-1.5 rounded-xl border border-zinc-800/80 bg-[#0d0d11]/90 p-1.5 backdrop-blur-sm"
+      className="grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200 bg-white/95 p-1.5 shadow-sm backdrop-blur-sm dark:border-zinc-800/80 dark:bg-[#0d0d11]/90"
     >
       <Link
         href="/"
-        className={`font-saint-condensed rounded-lg py-2 text-center text-xs tracking-widest uppercase transition ${
+        className={`font-saint-condensed inline-flex items-center justify-center rounded-md py-2.5 pt-[11px] pb-[9px] text-center text-xs leading-none tracking-widest uppercase transition ${
           active === "media"
-            ? "bg-white text-black shadow-sm"
-            : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-black"
+            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
         }`}
       >
         Media Downloader (Video / Audio)
       </Link>
       <Link
         href="/image"
-        className={`font-saint-condensed rounded-lg py-2 text-center text-xs tracking-widest uppercase transition ${
+        className={`font-saint-condensed inline-flex items-center justify-center rounded-md py-2.5 pt-[11px] pb-[9px] text-center text-xs leading-none tracking-widest uppercase transition ${
           active === "image"
-            ? "bg-white text-black shadow-sm"
-            : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-black"
+            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
         }`}
       >
         Image Downloader (Photos / Gallery)
