@@ -31,6 +31,7 @@ from extractor import (  # noqa: E402
     fetch_media_info,
     get_runtime_status,
 )
+from image_router import reap_expired_image_jobs, router as image_router  # noqa: E402
 from security import parse_quality, validate_public_url  # noqa: E402
 
 JOB_TTL_SECONDS = 1800
@@ -68,10 +69,12 @@ async def _reap_expired_jobs() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     task = asyncio.create_task(_reap_expired_jobs())
+    image_task = asyncio.create_task(reap_expired_image_jobs())
     try:
         yield
     finally:
         task.cancel()
+        image_task.cancel()
 
 
 limiter = Limiter(key_func=get_remote_address)
@@ -94,6 +97,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
+app.include_router(image_router)
 
 
 class InfoRequest(BaseModel):

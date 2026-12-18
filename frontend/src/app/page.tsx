@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { AgeGateModal } from "@/components/AgeGateModal";
 import { MediaCard } from "@/components/MediaCard";
+import { ModeNav } from "@/components/ModeNav";
 import type { JobState, MediaInfo, RuntimeHealth } from "@/types/media";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -209,6 +210,8 @@ export default function DownloaderPage() {
   return (
     <main className="studio-grid flex min-h-screen flex-col items-center px-4 py-8 text-zinc-100 sm:py-14">
       <div className="w-full max-w-2xl space-y-6">
+        <ModeNav active="media" />
+
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#0d0d11]/90 px-3.5 py-2 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <span
