@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
@@ -36,9 +37,9 @@ const saintExpanded = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "UTUBE Media Downloader — Video (MP4) & Audio (MP3/M4A)",
+  title: "STREAMSAVE — Media & Image Downloader",
   description:
-    "YouTube-priority media downloader supporting 1080p/4K MP4, MP3/M4A audio, age-restricted YouTube videos, Instagram, and non-DRM external platforms.",
+    "YouTube-priority media downloader supporting 1080p/4K MP4, MP3/M4A audio, age-restricted YouTube videos, Instagram, images, and non-DRM platforms.",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('utube_theme');if(t==='light'){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){}})();`;
@@ -54,9 +55,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="studio-grid min-h-full flex flex-col bg-[#f6f6f8] text-zinc-900 selection:bg-red-500/25 selection:text-zinc-950 dark:bg-[#070709] dark:text-zinc-100 dark:selection:bg-red-500/30 dark:selection:text-white">
-        <div className="flex w-full justify-end px-4 pt-4 sm:px-6">
+        <header className="flex w-full items-center justify-between px-4 pt-4 sm:px-6">
+          <BrandLogo />
           <ThemeToggle />
-        </div>
+        </header>
         {children}
       </body>
     </html>
