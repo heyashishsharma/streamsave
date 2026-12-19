@@ -103,6 +103,11 @@ def _run_image_job(
         )
     except Exception as exc:
         _set_image_job(job_id, stage="error", error=str(exc))
+    finally:
+        with IMAGE_JOBS_LOCK:
+            was_discarded = bool(IMAGE_JOBS.get(job_id, {}).get("discarded"))
+        if was_discarded:
+            _cleanup_image_job(job_id)
 
 
 @router.get("/health")
@@ -169,6 +174,7 @@ def create_image_job(
             "filename": None,
             "file_path": None,
             "error": None,
+            "discarded": False,
             "created_at": time.time(),
         }
 
@@ -219,3 +225,19 @@ def stream_image_job_file(job_id: str, background_tasks: BackgroundTasks):
         filename=filename,
         media_type="application/octet-stream",
     )
+
+
+@router.post("/jobs/{job_id}/discard")
+def discard_image_job(job_id: str):
+    cleanup_now = False
+    with IMAGE_JOBS_LOCK:
+        job = IMAGE_JOBS.get(job_id)
+        if not job:
+            return {"status": "already_cleaned"}
+        job["discarded"] = True
+        if job["stage"] in ("ready", "error"):
+            cleanup_now = True
+
+    if cleanup_now:
+        _cleanup_image_job(job_id)
+    return {"status": "discarded"}

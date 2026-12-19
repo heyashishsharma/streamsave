@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AgeGateModal } from "@/components/AgeGateModal";
 import { EngineStatusBadge } from "@/components/EngineStatusBadge";
 import { MediaCard } from "@/components/MediaCard";
 import { ModeNav } from "@/components/ModeNav";
+import { discardBackendJob } from "@/lib/discardJob";
 import type { JobState, MediaInfo, RuntimeHealth } from "@/types/media";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -29,6 +30,22 @@ export default function DownloaderPage() {
   const [error, setError] = useState("");
   const [health, setHealth] = useState<RuntimeHealth | null>(null);
   const [backendOffline, setBackendOffline] = useState(false);
+  const activeJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const cleanupActiveJob = () => {
+      const pendingId = activeJobIdRef.current;
+      if (pendingId) {
+        activeJobIdRef.current = null;
+        discardBackendJob(`${API_BASE}/api/jobs/${pendingId}/discard`);
+      }
+    };
+    window.addEventListener("pagehide", cleanupActiveJob);
+    return () => {
+      window.removeEventListener("pagehide", cleanupActiveJob);
+      cleanupActiveJob();
+    };
+  }, []);
 
   async function checkBackendHealth(): Promise<boolean> {
     try {
@@ -86,6 +103,7 @@ export default function DownloaderPage() {
         setJob(data);
         if (data.stage === "ready") {
           clearInterval(timer);
+          activeJobIdRef.current = null;
           const anchor = document.createElement("a");
           anchor.href = `${API_BASE}/api/jobs/${data.job_id}/file`;
           anchor.download = data.filename || "";
@@ -161,6 +179,10 @@ export default function DownloaderPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Failed to start download.");
 
+      if (activeJobIdRef.current) {
+        discardBackendJob(`${API_BASE}/api/jobs/${activeJobIdRef.current}/discard`);
+      }
+      activeJobIdRef.current = data.job_id;
       setJob({
         job_id: data.job_id,
         stage: "queued",

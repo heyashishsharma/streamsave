@@ -303,4 +303,35 @@ def test_xhamster_plugin_loaded_and_decipher_roundtrip():
     assert ie._decipher_format_url(token, "hls-h264") == "https://cdn.example.com/video.m3u8"
 
 
+def test_download_discard_endpoint_cleans_job(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "validate_public_url", lambda u: u)
+    monkeypatch.setattr(main, "DOWNLOAD_DIR", tmp_path)
+
+    def fake_download(url, mode, quality, job_id, on_progress=None):
+        job_dir = tmp_path / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        out = job_dir / "video.mp4"
+        out.write_bytes(b"video-bytes")
+        return out, "video.mp4"
+
+    monkeypatch.setattr(main, "download_media", fake_download)
+
+    with TestClient(main.app) as client:
+        resp = client.post(
+            "/api/jobs",
+            json={"url": "https://youtube.com/watch?v=dQw4w9WgXcQ", "mode": "video", "quality": "video_1080"},
+        )
+        assert resp.status_code == 200
+        job_id = resp.json()["job_id"]
+
+        discard_resp = client.post(f"/api/jobs/{job_id}/discard")
+        assert discard_resp.status_code == 200
+        assert discard_resp.json()["status"] == "discarded"
+        assert not (tmp_path / job_id).exists()
+
+        discard_again = client.post(f"/api/jobs/{job_id}/discard")
+        assert discard_again.status_code == 200
+        assert discard_again.json()["status"] == "already_cleaned"
+
+
 

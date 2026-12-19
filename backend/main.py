@@ -32,6 +32,7 @@ from extractor import (  # noqa: E402
     get_runtime_status,
 )
 from image_router import reap_expired_image_jobs, router as image_router  # noqa: E402
+from scrubber_router import reap_expired_scrubber_jobs, router as scrubber_router  # noqa: E402
 from security import parse_quality, validate_public_url  # noqa: E402
 
 JOB_TTL_SECONDS = 1800
@@ -70,11 +71,13 @@ async def _reap_expired_jobs() -> None:
 async def lifespan(app: FastAPI):
     task = asyncio.create_task(_reap_expired_jobs())
     image_task = asyncio.create_task(reap_expired_image_jobs())
+    scrubber_task = asyncio.create_task(reap_expired_scrubber_jobs())
     try:
         yield
     finally:
         task.cancel()
         image_task.cancel()
+        scrubber_task.cancel()
 
 
 limiter = Limiter(key_func=get_remote_address)
@@ -98,6 +101,7 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 app.include_router(image_router)
+app.include_router(scrubber_router)
 
 
 class InfoRequest(BaseModel):
@@ -128,6 +132,11 @@ def _run_download_job(job_id: str, url: str, mode: str, quality: str) -> None:
         )
     except Exception as exc:
         _set_job(job_id, stage="error", error=str(exc))
+    finally:
+        with JOBS_LOCK:
+            was_discarded = bool(JOBS.get(job_id, {}).get("discarded"))
+        if was_discarded:
+            _cleanup_job(job_id)
 
 
 @app.get("/health")
@@ -194,6 +203,7 @@ def create_download_job(
             "filename": None,
             "file_path": None,
             "error": None,
+            "discarded": False,
             "created_at": time.time(),
         }
 
@@ -239,3 +249,19 @@ def stream_job_file(job_id: str, background_tasks: BackgroundTasks):
         filename=filename,
         media_type="application/octet-stream",
     )
+
+
+@app.post("/api/jobs/{job_id}/discard")
+def discard_download_job(job_id: str):
+    cleanup_now = False
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if not job:
+            return {"status": "already_cleaned"}
+        job["discarded"] = True
+        if job["stage"] in ("ready", "error"):
+            cleanup_now = True
+
+    if cleanup_now:
+        _cleanup_job(job_id)
+    return {"status": "discarded"}

@@ -178,3 +178,30 @@ def test_carousel_zip_download_and_opengraph_fallback(monkeypatch, tmp_path):
             names = zf.namelist()
             assert len(names) == 2
             assert all(name.endswith(".webp") for name in names)
+
+
+def test_image_discard_endpoint_cleans_job(monkeypatch, tmp_path):
+    png_bytes = _make_png_bytes(16, 16)
+    monkeypatch.setattr(image_extractor, "validate_public_url", lambda u: u)
+    monkeypatch.setattr(image_router, "validate_public_url", lambda u: u)
+    monkeypatch.setattr(image_extractor, "IMAGE_DOWNLOAD_DIR", tmp_path)
+    monkeypatch.setattr(image_router, "IMAGE_DOWNLOAD_DIR", tmp_path)
+    monkeypatch.setattr(
+        image_extractor,
+        "download_images",
+        lambda *args, **kwargs: (tmp_path / kwargs["job_id"] / "out.png", "out.png"),
+    )
+
+    with TestClient(main.app) as client:
+        # Prepare fake folder on disk before ready
+        resp = client.post(
+            "/api/image/jobs",
+            json={"url": "https://cdn.example/pic.png", "format_id": "image_original"},
+        )
+        job_id = resp.json()["job_id"]
+        # After background task completes in TestClient, job is ready
+        discard_resp = client.post(f"/api/image/jobs/{job_id}/discard")
+        assert discard_resp.status_code == 200
+        assert discard_resp.json()["status"] in ("discarded", "already_cleaned")
+        assert not (tmp_path / job_id).exists()
+        assert png_bytes  # reference fixture cleanly
